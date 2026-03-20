@@ -1,0 +1,15 @@
+# Node
+**/node_modules/
+
+# Vite / React
+frontend/dist/
+frontend/.vite/
+
+# .NET
+**/bin/
+**/obj/
+
+# OS / tooling
+.DS_Store
+Thumbs.db
+
