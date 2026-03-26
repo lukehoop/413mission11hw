@@ -20,7 +20,8 @@ public class BooksController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 5,
         [FromQuery] string sortBy = "title",
-        [FromQuery] string sortDir = "asc")
+        [FromQuery] string sortDir = "asc",
+        [FromQuery] string? category = null)
     {
         page = page < 1 ? 1 : page;
         pageSize = pageSize switch
@@ -31,6 +32,10 @@ public class BooksController : ControllerBase
         };
 
         IQueryable<Book> query = _db.Books.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(category))
+        {
+            query = query.Where(b => b.Category == category);
+        }
 
         var dirIsDesc = string.Equals(sortDir, "desc", StringComparison.OrdinalIgnoreCase);
         if (string.Equals(sortBy, "title", StringComparison.OrdinalIgnoreCase))
@@ -63,6 +68,19 @@ public class BooksController : ControllerBase
             .ToListAsync();
 
         return Ok(new PagedResult<BookDto>(items, totalCount, page, pageSize, totalPages, sortBy, dirIsDesc ? "desc" : "asc"));
+    }
+
+    [HttpGet("categories")]
+    public async Task<ActionResult<IReadOnlyList<string>>> GetCategories()
+    {
+        var categories = await _db.Books
+            .AsNoTracking()
+            .Select(b => b.Category)
+            .Distinct()
+            .OrderBy(c => c)
+            .ToListAsync();
+
+        return Ok(categories);
     }
 }
 
