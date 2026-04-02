@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 
-const API_BASE = 'http://localhost:5141/api'
+const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:5141/api'
+// session storage keys so cart/browse state survives refreshes
 const CART_STORAGE_KEY = 'bookstore.cart'
 const BROWSE_STORAGE_KEY = 'bookstore.browse'
 
@@ -24,6 +25,7 @@ function App() {
   const [cart, setCart] = useState<CartItem[]>([])
 
   useEffect(() => {
+    // restore cart and browse settings when app loads
     const savedCart = sessionStorage.getItem(CART_STORAGE_KEY)
     if (savedCart) {
       try {
@@ -49,10 +51,12 @@ function App() {
   }, [])
 
   useEffect(() => {
+    // save cart every time it changes
     sessionStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart))
   }, [cart])
 
   useEffect(() => {
+    // save paging/filter/sort choices so user can come back where they left off
     const browseState: BrowseState = { page, pageSize, sortDir, selectedCategory }
     sessionStorage.setItem(BROWSE_STORAGE_KEY, JSON.stringify(browseState))
   }, [page, pageSize, sortDir, selectedCategory])
@@ -60,6 +64,7 @@ function App() {
   useEffect(() => {
     let cancelled = false
     async function loadCategories() {
+      // load categories for left sidebar filter buttons
       setCategoryLoading(true)
       setCategoryError(null)
       try {
@@ -82,6 +87,7 @@ function App() {
   }, [])
 
   const queryString = useMemo(() => {
+    // build server query from ui state
     const p = new URLSearchParams()
     p.set('page', String(page))
     p.set('pageSize', String(pageSize))
@@ -96,6 +102,7 @@ function App() {
   useEffect(() => {
     let cancelled = false
     async function loadBooks() {
+      // get the current page of books from the api
       setLoading(true)
       setError(null)
       try {
@@ -126,11 +133,13 @@ function App() {
   const cartSubtotal = cart.reduce((sum, c) => sum + c.quantity * c.price, 0)
 
   function toggleSortDir() {
+    // flip between a-z and z-a
     setPage(1)
     setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
   }
 
   function addToCart(book: BookDto) {
+    // add line item or bump quantity if already in cart
     setCart((current) => {
       const existing = current.find((c) => c.bookId === book.bookId)
       if (existing) {
@@ -144,6 +153,7 @@ function App() {
   }
 
   function updateCartQuantity(bookId: number, quantity: number) {
+    // remove line if quantity goes to zero
     if (quantity <= 0) {
       setCart((current) => current.filter((c) => c.bookId !== bookId))
       return
@@ -154,6 +164,7 @@ function App() {
   }
 
   function continueShopping() {
+    // switch back to the product list from cart view
     setView('shopping')
   }
 
@@ -205,6 +216,9 @@ function App() {
             </div>
 
             <div className="d-flex flex-wrap align-items-center gap-2">
+              <a className="btn btn-outline-dark" href="/adminbooks">
+                Admin Books
+              </a>
               <span className="badge text-bg-dark rounded-pill">Cart: {cartItemCount} items</span>
               <button className="btn btn-outline-success" onClick={() => setView('cart')}>
                 View Cart
